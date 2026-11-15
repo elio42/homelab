@@ -4,26 +4,27 @@ services:
   volume-provisioner:
     image: alpine:latest
     container_name: volume-provisioner
+    restart: unless-stopped
     security_opt:
       - label=disable
-    command: >
-      sh -c "
-      if ! mountpoint -q /mnt/data; then
-        echo 'ERROR: /var/mnt/data is NOT a mounted drive! Refusing to create directories on boot drive.' >&2;
-        exit 1;
-      fi &&
-      mkdir -p
-        /mnt/data/containers/infra/openbao/data
-        /mnt/data/containers/infra/openbao/logs
-        /mnt/data/containers/apps/jellyfin/config
-        /mnt/data/containers/apps/jellyfin/cache
-        /mnt/data/media/jellyfin
-      &&
-      echo 'Drive mount (/var/mnt/data) verified and volume directories ready.'
-      "
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if ! mountpoint -q /mnt/data; then
+          echo "ERROR: /var/mnt/data is not mounted!" >&2
+          exit 1
+        fi
+        mkdir -p /mnt/data/containers/infra/openbao/data
+        mkdir -p /mnt/data/containers/infra/openbao/logs
+        mkdir -p /mnt/data/containers/apps/jellyfin/config
+        mkdir -p /mnt/data/containers/apps/jellyfin/cache
+        mkdir -p /mnt/data/media/jellyfin
+        echo "All directories verified and created on /var/mnt/data."
+        sleep infinity
     volumes:
       - /var/mnt/data:/mnt/data
-    restart: "no"
 
 networks:
   homelab:
