@@ -1,0 +1,36 @@
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+name: volume-provisioner
+working_dir: infra/volume-provisioner
+compose_files:
+  - compose.yaml
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+name: openbao
+working_dir: infra/openbao
+pause: true
+compose_files:
+  - compose.yaml
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+working_dir: apps
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+  remove_volumes: false
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+working_dir: gameservers
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+  remove_volumes: false
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+working_dir: dev
+auto_discovery:
+  enabled: true
+  depth: 1
+  delete: true
+  remove_volumes: false

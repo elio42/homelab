@@ -1,0 +1,20 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    restart: unless-stopped
+    network_mode: "host"
+    security_opt:
+      - label=disable
+    volumes:
+      - vol_jellyfin_media:/media
+      - vol_jellyfin_cache:/cache
+      - vol_jellyfin_config:/config
+
+volumes:
+  vol_jellyfin_media:
+    external: true
+  vol_jellyfin_cache:
+    external: true
+  vol_jellyfin_config:
+    external: true

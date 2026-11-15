@@ -1,0 +1,74 @@
+services:
+  # Verifies that the Btrfs data drive is actually mounted at /var/mnt/data
+  # before creating the target directories for bind-mounted volumes.
+  volume-provisioner:
+    image: alpine:latest
+    container_name: volume-provisioner
+    security_opt:
+      - label=disable
+    command: >
+      sh -c "
+      if ! mountpoint -q /mnt/data; then
+        echo 'ERROR: /var/mnt/data is NOT a mounted drive! Refusing to create directories on boot drive.' >&2;
+        exit 1;
+      fi &&
+      mkdir -p
+        /mnt/data/containers/infra/openbao/data
+        /mnt/data/containers/infra/openbao/logs
+        /mnt/data/containers/apps/jellyfin/config
+        /mnt/data/containers/apps/jellyfin/cache
+        /mnt/data/media/jellyfin
+      &&
+      echo 'Drive mount (/var/mnt/data) verified and volume directories ready.'
+      "
+    volumes:
+      - /var/mnt/data:/mnt/data
+    restart: "no"
+
+networks:
+  homelab:
+    name: homelab
+    driver: bridge
+
+volumes:
+  # --- OpenBao Volumes ---
+  vol_openbao_data:
+    name: vol_openbao_data
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/infra/openbao/data
+
+  vol_openbao_logs:
+    name: vol_openbao_logs
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/infra/openbao/logs
+
+  # --- Jellyfin Volumes ---
+  vol_jellyfin_config:
+    name: vol_jellyfin_config
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/apps/jellyfin/config
+
+  vol_jellyfin_cache:
+    name: vol_jellyfin_cache
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/apps/jellyfin/cache
+
+  vol_jellyfin_media:
+    name: vol_jellyfin_media
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/media/jellyfin

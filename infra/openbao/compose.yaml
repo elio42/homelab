@@ -1,0 +1,27 @@
+services:
+  openbao:
+    image: openbao/openbao:latest
+    container_name: openbao
+    restart: unless-stopped
+    command: server
+    security_opt:
+      - label=disable
+    ports:
+      - "8200:8200"
+    volumes:
+      - ./config.hcl:/openbao/config/config.hcl:ro
+      - /etc/openbao/unseal.key:/openbao/unseal.key:ro
+      - vol_openbao_data:/openbao/file
+      - vol_openbao_logs:/openbao/logs
+    networks:
+      - homelab
+
+networks:
+  homelab:
+    external: true
+
+volumes:
+  vol_openbao_data:
+    external: true
+  vol_openbao_logs:
+    external: true

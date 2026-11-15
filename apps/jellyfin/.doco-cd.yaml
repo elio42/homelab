@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+name: jellyfin
+# Once you create a secret in OpenBao at kv:secret:jellyfin, uncomment below:
+# external_secrets_paths:
+#   - path: kv:secret:jellyfin
