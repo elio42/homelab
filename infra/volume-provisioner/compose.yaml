@@ -2,7 +2,7 @@ services:
   # Verifies that the Btrfs data drive is actually mounted at /var/mnt/data
   # before creating the target directories for bind-mounted volumes.
   volume-provisioner:
-    image: alpine:3.24.4
+    image: alpine:3.23.0
     container_name: volume-provisioner
     restart: unless-stopped
     security_opt:
