@@ -3,5 +3,58 @@
   "extends": [
     "config:recommended"
   ],
-  "pinDigests": true
+  "pinDigests": true,
+  "automergeType": "branch",
+  "internalChecksAsSuccess": true,
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "packageRules": [
+    {
+      "description": "Automerge patch and digest updates after 3-day soak period",
+      "matchUpdateTypes": [
+        "patch",
+        "digest"
+      ],
+      "automerge": true,
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Automerge minor updates after 7-day soak period",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "automerge": true,
+      "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "Never automerge major updates (always require manual PR review)",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Never automerge major and minor updates for critical infrastructure",
+      "matchPackageNames": [
+        "/openbao/",
+        "/nginx-proxy-manager/",
+        "/npmplus/",
+        "/authentik/",
+        "/adguardhome/"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "automerge": false,
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Immediately pin SHA256 digests directly to main",
+      "matchUpdateTypes": [
+        "pinDigest"
+      ],
+      "automerge": true,
+      "minimumReleaseAge": null
+    }
+  ]
 }

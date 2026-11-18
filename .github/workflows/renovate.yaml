@@ -3,9 +3,9 @@ name: Renovate
 on:
   # Allows triggering manually from the GitHub Actions tab
   workflow_dispatch:
-  # Runs automatically once a day at 04:00 UTC
+  # Runs automatically every 6 hours
   schedule:
-    - cron: "0 4 * * *"
+    - cron: "0 */6 * * *"
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
     steps:
       - name: Run Renovate
         env:
-          RENOVATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RENOVATE_TOKEN: ${{ secrets.WORKFLOW_EDIT_PAT }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
           LOG_LEVEL: info
         run: renovate
