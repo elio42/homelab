@@ -16,7 +16,7 @@ jobs:
   renovate:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/renovatebot/renovate:full
+      image: ghcr.io/renovatebot/renovate:44.252.2
     steps:
       - name: Run Renovate
         env:
