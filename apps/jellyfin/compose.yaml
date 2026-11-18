@@ -1,6 +1,6 @@
 services:
   jellyfin:
-    image: jellyfin/jellyfin:10.11.11
+    image: jellyfin/jellyfin:latest
     container_name: jellyfin
     restart: unless-stopped
     security_opt:
