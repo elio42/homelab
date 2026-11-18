@@ -1,0 +1,26 @@
+name: Renovate
+
+on:
+  # Allows triggering manually from the GitHub Actions tab
+  workflow_dispatch:
+  # Runs automatically once a day at 04:00 UTC
+  schedule:
+    - cron: "0 4 * * *"
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  renovate:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/renovatebot/renovate:full
+    steps:
+      - name: Run Renovate
+        env:
+          RENOVATE_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          LOG_LEVEL: info
+        run: renovate
