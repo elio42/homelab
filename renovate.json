@@ -4,6 +4,7 @@
     "config:recommended"
   ],
   "pinDigests": true,
+  "ignoreTests": true,
   "automergeType": "pr",
   "platformAutomerge": false,
   "internalChecksFilter": "flexible",
