@@ -7,7 +7,6 @@
   "pinDigests": true,
   "prHourlyLimit": 0,
   "automergeType": "pr",
-  "platformAutomerge": false,
   "packageRules": [
     {
       "description": "Automerge patch and digest updates after 3-day soak period",
