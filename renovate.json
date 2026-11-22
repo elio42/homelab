@@ -4,8 +4,9 @@
     "config:recommended"
   ],
   "pinDigests": true,
-  "automergeType": "branch",
-  "internalChecksAsSuccess": true,
+  "automergeType": "pr",
+  "platformAutomerge": false,
+  "internalChecksFilter": "flexible",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "packageRules": [
     {

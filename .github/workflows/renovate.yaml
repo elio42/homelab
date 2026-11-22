@@ -8,6 +8,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
 permissions:
   contents: write
   pull-requests: write
