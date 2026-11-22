@@ -1,8 +1,9 @@
 ui = true
 disable_mlock = true
 
-storage "file" {
-  path = "/openbao/file"
+storage "raft" {
+  path    = "/openbao/file"
+  node_id = "homelab-1"
 }
 
 listener "tcp" {
@@ -15,3 +16,6 @@ seal "static" {
   current_key_id = "homelab-v1"
   current_key    = "file:///openbao/unseal.key"
 }
+
+api_addr     = "http://127.0.0.1:8200"
+cluster_addr = "http://127.0.0.1:8201"
