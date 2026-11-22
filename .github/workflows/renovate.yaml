@@ -27,5 +27,5 @@ jobs:
         env:
           RENOVATE_TOKEN: ${{ secrets.WORKFLOW_EDIT_PAT }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
-          LOG_LEVEL: debug
+          LOG_LEVEL: info
         run: renovate
