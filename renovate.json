@@ -1,7 +1,8 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    "helpers:pinGitHubActionDigestsToSemver"
   ],
   "pinDigests": true,
   "prHourlyLimit": 0,
@@ -61,6 +62,7 @@
     {
       "description": "Immediately upgrade and pin new/placeholder dependencies directly to main",
       "matchCurrentVersion": "/^0\\.0\\.0$/",
+      "separateMajorMinor": false,
       "automerge": true,
       "minimumReleaseAge": null
     }
