@@ -1,0 +1,31 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:0.0.0
+    container_name: homepage
+    restart: unless-stopped
+    security_opt:
+      - label=disable
+    ports:
+      - "3000:3000"
+    volumes:
+      - vol_homepage_config:/app/config
+      - vol_homepage_icons:/app/public/images
+      - vol_homepage_hdd_drive:/mnt/hdd_drive
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: 192.168.0.101:3000
+      PUID: 1003
+      PGID: 1002
+    networks:
+      - homelab
+
+networks:
+  homelab:
+    external: true
+
+volumes:
+  vol_homepage_config:
+    external: true
+  vol_homepage_icons:
+    external: true
+  vol_homepage_hdd_drive:
+    external: true

@@ -2,9 +2,10 @@
 
 ## Repository Layout
 - `.doco-cd.yaml`: Root deployment manifest for `doco-cd`. Deploys `infra/volume-provisioner` and `infra/openbao`, and auto-discovers stacks inside `apps/`, `gameservers/`, and `dev/`.
-- `infra/volume-provisioner/compose.yaml`: Checks `mountpoint -q /mnt/data` (mapped to `/var/mnt/data` on the host), creates the folder hierarchy on the Btrfs drive, and defines all shared `o: bind` Docker volumes (`vol_openbao_*`, `vol_jellyfin_*`) and the `homelab` network.
+- `infra/volume-provisioner/compose.yaml`: Checks `mountpoint -q /mnt/data` (mapped to `/var/mnt/data` on the host), creates the folder hierarchy on the Btrfs drive, and defines all shared `o: bind` Docker volumes (`vol_openbao_*`, `vol_jellyfin_*`, `vol_homepage_*`) and the `homelab` network.
 - `infra/openbao/`: Runs OpenBao in persistent server mode (`http://<vm-ip>:8200/ui`) with automatic static-key unsealing (`/etc/openbao/unseal.key`).
 - `apps/jellyfin/`: Runs Jellyfin attached to `vol_jellyfin_config`, `vol_jellyfin_cache`, and `vol_jellyfin_media`.
+- `apps/homepage/`: Runs Homepage dashboard attached to `vol_homepage_config`, `vol_homepage_icons`, and `vol_homepage_hdd_drive`.
 
 ## One-Time Host Setup (Inside uCore VM)
 

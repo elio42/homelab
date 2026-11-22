@@ -21,6 +21,9 @@ services:
         mkdir -p /mnt/data/containers/apps/jellyfin/config
         mkdir -p /mnt/data/containers/apps/jellyfin/cache
         mkdir -p /mnt/data/media/jellyfin
+        mkdir -p /mnt/data/containers/apps/homepage/config
+        mkdir -p /mnt/data/containers/apps/homepage/icons
+        mkdir -p /mnt/data/containers/apps/homepage/hdd_drive
         echo "All directories verified and created on /var/mnt/data."
         sleep infinity
     volumes:
@@ -73,3 +76,28 @@ volumes:
       type: none
       o: bind
       device: /var/mnt/data/media/jellyfin
+
+  # --- Homepage Volumes ---
+  vol_homepage_config:
+    name: vol_homepage_config
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/apps/homepage/config
+
+  vol_homepage_icons:
+    name: vol_homepage_icons
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/apps/homepage/icons
+
+  vol_homepage_hdd_drive:
+    name: vol_homepage_hdd_drive
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/apps/homepage/hdd_drive
