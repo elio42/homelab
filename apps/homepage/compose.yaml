@@ -12,7 +12,7 @@ services:
       - vol_homepage_icons:/app/public/images
       - vol_homepage_hdd_drive:/mnt/hdd_drive
     environment:
-      HOMEPAGE_ALLOWED_HOSTS: 192.168.0.101:3000
+      HOMEPAGE_ALLOWED_HOSTS: 192.168.0.101:3000,192.168.122.116:3000
       PUID: 1003
       PGID: 1002
     networks:
