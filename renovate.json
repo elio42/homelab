@@ -11,12 +11,6 @@
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "packageRules": [
     {
-      "description": "Immediately upgrade and pin new/placeholder dependencies directly to main",
-      "matchCurrentVersion": "/^0\\.0\\.0$/",
-      "automerge": true,
-      "minimumReleaseAge": null
-    },
-    {
       "description": "Automerge patch and digest updates after 3-day soak period",
       "matchUpdateTypes": [
         "patch",
@@ -61,6 +55,12 @@
       "matchUpdateTypes": [
         "pinDigest"
       ],
+      "automerge": true,
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Immediately upgrade and pin new/placeholder dependencies directly to main",
+      "matchCurrentVersion": "/^0\\.0\\.0$/",
       "automerge": true,
       "minimumReleaseAge": null
     }
