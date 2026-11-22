@@ -1,11 +1,12 @@
 name: Renovate
 
 on:
-  # Allows triggering manually from the GitHub Actions tab
   workflow_dispatch:
-  # Runs automatically every 6 hours
   schedule:
     - cron: "0 */6 * * *"
+  push:
+    branches:
+      - main
 
 permissions:
   contents: write
