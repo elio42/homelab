@@ -1,0 +1,34 @@
+services:
+  upsnap:
+    image: ghcr.io/seriousm4x/upsnap:0.0.0 # images are also available on docker hub: seriousm4x/upsnap:5
+    container_name: upsnap
+    restart: unless-stopped
+    cap_add:
+      - NET_RAW
+    cap_drop:
+      - ALL
+    security_opt:
+      - label=disable
+    network_mode: host
+    volumes:
+      - vol_upsnap_data:/app/pb_data
+    environment:
+      - TZ=Europe/Zurich
+      # - UPSNAP_HTTP_LISTEN=127.0.0.1:8090
+      # - UPSNAP_INTERVAL=*/10 * * * * * # Sets the interval in which the devices are pinged
+      - UPSNAP_SCAN_RANGE=192.168.0.0/24 # Scan range is used for device discovery on local network
+      # - UPSNAP_SCAN_TIMEOUT=500ms # Scan timeout is nmap's --host-timeout value to wait for devices (https://nmap.org/book/man-performance.html)
+      # - UPSNAP_PING_PRIVILEGED=true # Default is true. Set to false for unprivileged ping
+      #   For Linux hosts, unprivileged pings REQUIRES the host to set 'sysctl net.ipv4.ping_group_range="0 2147483647"'
+      #   or another suitable value to grant the group access to send ping and WOL magic packets.
+      # - UPSNAP_WEBSITE_TITLE=Custom name # Custom website title
+    # Additional hardening (add alongside label=disable above):
+    #   - no-new-privileges=true
+    # # dns is used for name resolution during network scan
+    # dns:
+    #   - 192.18.0.1
+    #   - 192.18.0.2
+
+volumes:
+  vol_upsnap_data:
+    external: true

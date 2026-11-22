@@ -24,6 +24,7 @@ services:
         mkdir -p /mnt/data/containers/apps/homepage/config
         mkdir -p /mnt/data/containers/apps/homepage/icons
         mkdir -p /mnt/data/containers/apps/homepage/hdd_drive
+        mkdir -p /mnt/data/containers/apps/upsnap/data
         echo "All directories verified and created on /var/mnt/data."
         sleep infinity
     volumes:
@@ -101,3 +102,12 @@ volumes:
       type: none
       o: bind
       device: /var/mnt/data/containers/apps/homepage/hdd_drive
+
+  # --- UpSnap Volumes ---
+  vol_upsnap_data:
+    name: vol_upsnap_data
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/apps/upsnap/data
