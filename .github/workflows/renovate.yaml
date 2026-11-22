@@ -7,6 +7,8 @@ on:
   push:
     branches:
       - main
+  issues:
+    types: [edited]
 
 concurrency:
   group: renovate
@@ -19,13 +21,21 @@ permissions:
 
 jobs:
   renovate:
+    if: >-
+      github.event_name != 'issues' ||
+      (github.event.sender.type != 'Bot' && contains(github.event.issue.title, 'Dependency Dashboard'))
     runs-on: ubuntu-latest
-    container:
-      image: ghcr.io/renovatebot/renovate:44.257.9@sha256:d6b65ff3562dd499240b23d34ef806ec7e5fd2675e4236a027dfb36774f2aa75
     steps:
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.RENOVATE_APP_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PEM }}
+
       - name: Run Renovate
+        uses: docker://ghcr.io/renovatebot/renovate:44.257.9@sha256:d6b65ff3562dd499240b23d34ef806ec7e5fd2675e4236a027dfb36774f2aa75
         env:
-          RENOVATE_TOKEN: ${{ secrets.WORKFLOW_EDIT_PAT }}
+          RENOVATE_TOKEN: ${{ steps.app-token.outputs.token }}
           RENOVATE_REPOSITORIES: ${{ github.repository }}
-          LOG_LEVEL: debug
-        run: renovate
+          LOG_LEVEL: info
