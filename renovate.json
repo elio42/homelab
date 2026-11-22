@@ -16,7 +16,7 @@
         "digest"
       ],
       "automerge": true,
-      "minimumReleaseAge": "3 days"
+      "minimumReleaseAge": "1 days"
     },
     {
       "description": "Automerge minor updates after 7-day soak period",
@@ -24,7 +24,7 @@
         "minor"
       ],
       "automerge": true,
-      "minimumReleaseAge": "7 days"
+      "minimumReleaseAge": "2 days"
     },
     {
       "description": "Never automerge major updates (always require manual PR review)",
