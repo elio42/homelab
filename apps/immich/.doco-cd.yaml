@@ -1,0 +1,8 @@
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+name: immich
+# immich.env is loaded for ${...} interpolation in compose.yaml.
+env_files:
+  - immich.env
+# Fetches all keys from the `immich` secret in OpenBao's `secret` KV v2 engine (e.g., DB_PASSWORD)
+external_secrets_paths:
+  - path: kv:secret:immich

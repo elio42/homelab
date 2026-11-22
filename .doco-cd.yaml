@@ -7,7 +7,6 @@ compose_files:
 # yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
 name: openbao
 working_dir: infra/openbao
-pause: true
 compose_files:
   - compose.yaml
 ---

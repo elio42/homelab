@@ -25,6 +25,9 @@ services:
         mkdir -p /mnt/data/containers/apps/homepage/icons
         mkdir -p /mnt/data/containers/apps/homepage/hdd_drive
         mkdir -p /mnt/data/containers/apps/upsnap/data
+        mkdir -p /mnt/data/containers/apps/immich/db_data
+        mkdir -p /mnt/data/containers/apps/immich/model-cache
+        mkdir -p /mnt/data/media/immich
         echo "All directories verified and created on /var/mnt/data."
         sleep infinity
     volumes:
@@ -111,3 +114,28 @@ volumes:
       type: none
       o: bind
       device: /var/mnt/data/containers/apps/upsnap/data
+
+  # --- Immich Volumes ---
+  vol_immich_upload:
+    name: vol_immich_upload
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/media/immich
+
+  vol_immich_db_data:
+    name: vol_immich_db_data
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/apps/immich/db_data
+
+  vol_immich_model_cache:
+    name: vol_immich_model_cache
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers/apps/immich/model-cache
