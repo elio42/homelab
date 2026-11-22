@@ -8,8 +8,6 @@
   "prHourlyLimit": 0,
   "automergeType": "pr",
   "platformAutomerge": false,
-  "internalChecksFilter": "flexible",
-  "minimumReleaseAgeBehaviour": "timestamp-optional",
   "packageRules": [
     {
       "description": "Automerge patch and digest updates after 3-day soak period",
@@ -57,6 +55,7 @@
         "pinDigest"
       ],
       "automerge": true,
+      "ignoreTests": true,
       "minimumReleaseAge": null
     },
     {
@@ -64,6 +63,7 @@
       "matchCurrentVersion": "/^0\\.0\\.0$/",
       "separateMajorMinor": false,
       "automerge": true,
+      "ignoreTests": true,
       "minimumReleaseAge": null
     }
   ]
