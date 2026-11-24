@@ -1,45 +1,81 @@
-# Homelab GitOps (`doco-cd` + `OpenBao` + `Jellyfin`)
+# Homelab Infrastructure
 
-## Repository Layout
-- `.doco-cd.yaml`: Root deployment manifest for `doco-cd`. Deploys `infra/volume-provisioner` and `infra/openbao`, and auto-discovers stacks inside `apps/`, `gameservers/`, and `dev/`.
-- `infra/volume-provisioner/compose.yaml`: Checks `mountpoint -q /mnt/data` (mapped to `/var/mnt/data` on the host), creates the folder hierarchy on the Btrfs drive, and defines all shared `o: bind` Docker volumes (`vol_openbao_*`, `vol_jellyfin_*`, `vol_homepage_*`, `vol_upsnap_*`, `vol_immich_*`) and the `homelab` network.
-- `infra/openbao/`: Runs OpenBao in persistent server mode (`http://<vm-ip>:8200/ui`) with automatic static-key unsealing (`/etc/openbao/unseal.key`).
-- `apps/jellyfin/`: Runs Jellyfin attached to `vol_jellyfin_config`, `vol_jellyfin_cache`, and `vol_jellyfin_media`.
-- `apps/homepage/`: Runs Homepage dashboard attached to `vol_homepage_config`, `vol_homepage_icons`, and `vol_homepage_hdd_drive`.
-- `apps/upsnap/`: Runs UpSnap (host networking for LAN scan/WoL on `192.168.0.0/24`) attached to `vol_upsnap_data`.
-- `apps/immich/`: Runs Immich server + machine-learning + Valkey + Postgres attached to `vol_immich_upload`, `vol_immich_db_data`, and `vol_immich_model_cache`. Version floats on `release` via `immich.env` (`IMMICH_VERSION`); `DB_PASSWORD` is fetched from OpenBao (`kv:secret:immich`).
+Declarative homelab infrastructure running on **uCore** (Fedora CoreOS), orchestrated via **doco-cd** (GitOps for Docker Compose) and **OpenBao** (secrets management with hardware TPM 2.0 auto-unseal).
 
-## One-Time Host Setup (Inside uCore VM)
+---
 
-1. Verify your Btrfs drive (`/dev/vdb`) is mounted at `/var/mnt/data`:
-   ```bash
-   mountpoint /var/mnt/data
-   ```
-2. Generate the 32-byte static auto-unseal key for OpenBao on the boot drive:
-   ```bash
-   sudo mkdir -p /etc/openbao
-   sudo openssl rand -out /etc/openbao/unseal.key 32
-   sudo chmod 644 /etc/openbao/unseal.key
-   ```
-3. Create the `doco-cd` token directory and empty token file (so `doco-cd` can hot-reload the OpenBao token later without restarting):
-   ```bash
-   sudo mkdir -p /etc/doco-cd/secrets
-   sudo touch /etc/doco-cd/secrets/openbao-token
-   sudo chmod 644 /etc/doco-cd/secrets/openbao-token
-   ```
-4. After `doco-cd` deploys `openbao`, initialize OpenBao once:
-   ```bash
-   docker exec -e BAO_ADDR=http://127.0.0.1:8200 openbao bao operator init
-   ```
-   Copy the **Initial Root Token** (or a read-only token you create in OpenBao) into `/etc/doco-cd/secrets/openbao-token`:
-   ```bash
-   echo -n "YOUR_OPENBAO_TOKEN" | sudo tee /etc/doco-cd/secrets/openbao-token > /dev/null
-   ```
-5. Enable the KV v2 secrets engine at `secret/` and store the Immich database password:
-   ```bash
-   docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e BAO_TOKEN="YOUR_OPENBAO_TOKEN" openbao \
-     bao secrets enable -path=secret kv-v2
+## Architecture & Concepts
 
-   docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e BAO_TOKEN="YOUR_OPENBAO_TOKEN" openbao \
-     bao kv put secret/immich DB_PASSWORD="YourAlphanumericPassword123"
-   ```
+### 1. OS & GitOps Lifecycle
+- **Base OS (`ucore-autorebase.butane`)**: Provisions an immutable Fedora CoreOS host that automatically rebases to signed `ublue-os/ucore:stable`, enables Cockpit and Docker, installs the `doco-cd` bootstrap stack (`/etc/doco-cd/compose.yaml`), and registers `openbao-tpm-unseal.service`.
+- **Reconciliation (`.doco-cd.yaml`)**: `doco-cd` polls this repository and deploys stacks in order:
+  1. `infra/volume-provisioner`: Verifies that the external storage pool is mounted at `/var/mnt/data` (aborting if unmounted to prevent writing to the root disk), creates the host directory structure, and registers shared `o: bind` Docker volumes and the `homelab` bridge network.
+  2. `infra/openbao`: Runs OpenBao with integrated Raft storage.
+  3. `apps/`, `gameservers/`, `dev/`: Auto-discovered application stacks.
+
+### 2. TPM 2.0 Auto-Unseal & Secret Injection
+- **Zero-Plaintext Unseal Key**: OpenBao uses the `static` seal mechanism pointing to `/run/openbao/unseal.key`. That key never exists on disk in plaintext—it is sealed against the motherboard's TPM 2.0 chip at `/etc/openbao/unseal.key.cred`.
+- **Boot Decryption**: Before `docker.service` starts, `openbao-tpm-unseal.service` asks the TPM 2.0 module to decrypt `/etc/openbao/unseal.key.cred` into `/run/openbao/unseal.key` (`tmpfs` in RAM). On power loss, the key vanishes from memory.
+- **Application Secrets**: Stacks declare `external_secrets_paths` (e.g. `kv:secret:<app>`) in their local `.doco-cd.yaml`. During deployment, `doco-cd` authenticates to OpenBao using `/etc/doco-cd/secrets/openbao-token` and injects resolved secrets into Compose environment variables.
+
+---
+
+## Manual Host Bootstrap (Non-Declarative Steps)
+
+Everything else is declarative. When provisioning a new server from `ucore-autorebase.butane`, only the following hardware- and secret-bound steps must be performed manually once:
+
+### 1. Mount Persistent Storage
+Format/mount the data pool at `/var/mnt/data` (via Cockpit Storage UI at `https://<host>:9090` or `/etc/fstab`) and verify:
+```bash
+mountpoint /var/mnt/data
+```
+
+### 2. Generate and Seal the OpenBao Key into TPM 2.0
+Generate 32 random bytes directly into `systemd-creds` so the key is bound to the host's TPM 2.0 module and decrypted into RAM:
+```bash
+openssl rand 32 | sudo systemd-creds encrypt \
+  --with-key=tpm2 \
+  --name=openbao-unseal \
+  - \
+  /etc/openbao/unseal.key.cred
+
+sudo systemctl start openbao-tpm-unseal.service
+```
+
+### 3. Configure Git Credentials & Start `doco-cd`
+Create `/etc/doco-cd/.env` with repository access credentials and start the bootstrap container:
+```bash
+sudo tee /etc/doco-cd/.env > /dev/null << 'EOF'
+GIT_REPO_URL=https://github.com/elio42/homelab.git
+GIT_ACCESS_TOKEN=github_pat_...
+EOF
+sudo chmod 600 /etc/doco-cd/.env
+
+sudo docker compose --project-directory /etc/doco-cd -f /etc/doco-cd/compose.yaml up -d
+```
+
+### 4. Initialize OpenBao & Connect `doco-cd`
+Once `doco-cd` deploys the `openbao` container, initialize the vault (it will immediately auto-unseal using the TPM-backed key in `/run/openbao/unseal.key`):
+```bash
+docker exec -e BAO_ADDR=http://127.0.0.1:8200 openbao bao operator init
+```
+Save the **Recovery Keys** and **Initial Root Token** in your password manager, enable the KV v2 engine, and hand the token to `doco-cd` (which hot-reloads it without a restart):
+```bash
+echo -n "<OPENBAO_TOKEN>" | sudo tee /etc/doco-cd/secrets/openbao-token > /dev/null
+
+docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e BAO_TOKEN="<OPENBAO_TOKEN>" openbao \
+  bao secrets enable -path=secret kv-v2
+```
+
+---
+
+## Day-2 Operations
+
+- **Adding Secrets for a Stack**:
+  Create key-value pairs under `secret/<app>` via the OpenBao UI (`http://<host>:8200/ui`) or CLI (`bao kv put secret/<app> KEY=value`), and reference `path: kv:secret:<app>` in `apps/<app>/.doco-cd.yaml`.
+- **Backing Up OpenBao State**:
+  OpenBao uses the Raft storage backend, supporting atomic online snapshots without stopping the container:
+  ```bash
+  docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e BAO_TOKEN="<OPENBAO_TOKEN>" openbao \
+    bao operator raft snapshot save /openbao/file/backup.snap
+  ```

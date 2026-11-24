@@ -10,7 +10,7 @@ services:
       - "8200:8200"
     volumes:
       - ./config.hcl:/openbao/config/config.hcl:ro
-      - /etc/openbao/unseal.key:/openbao/unseal.key:ro
+      - /run/openbao/unseal.key:/openbao/unseal.key:ro
       - vol_openbao_data:/openbao/file
       - vol_openbao_logs:/openbao/logs
     networks:

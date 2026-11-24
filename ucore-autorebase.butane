@@ -1,0 +1,74 @@
+variant: fcos
+version: 1.4.0
+passwd:
+  users:
+    - name: core
+      ssh_authorized_keys:
+        - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDnZAA58mzOEF2/x8FrAKHSucPoy3uIHX5KO1GlE54VH eliok@desktop-eliok"
+      password_hash: "$6$/eJLXAM0SkOFJupZ$oUEoJ9fS5/1h2x4epymWx.kDQ6eokdntx9nJjOuHEEL2Gncf9MJzt07EeHW/OvT7wmF3QK1r5vFv2hh50C53Y0"
+      groups:
+        - docker
+storage:
+  directories:
+    - path: /etc/ucore-autorebase
+      mode: 0754
+systemd:
+  units:
+    - name: docker.service
+      enabled: true
+    - name: cockpit.service
+      enabled: true
+    - name: openbao-tpm-unseal.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=Decrypt OpenBao unseal key from TPM 2.0 into RAM (/run/openbao/unseal.key)
+        After=tpm2.target dev-tpmrm0.device
+        Wants=tpm2.target
+        Before=docker.service
+        ConditionPathExists=/etc/openbao/unseal.key.cred
+        [Service]
+        Type=oneshot
+        RemainAfterExit=yes
+        RuntimeDirectory=openbao
+        RuntimeDirectoryMode=0755
+        ExecStart=/usr/bin/systemd-creds decrypt --name=openbao-unseal /etc/openbao/unseal.key.cred /run/openbao/unseal.key
+        ExecStartPost=/usr/bin/chmod 0644 /run/openbao/unseal.key
+        [Install]
+        WantedBy=multi-user.target
+    - name: ucore-unsigned-autorebase.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=uCore autorebase to unsigned OCI and reboot
+        ConditionPathExists=!/etc/ucore-autorebase/unverified
+        ConditionPathExists=!/etc/ucore-autorebase/signed
+        After=network-online.target
+        Wants=network-online.target
+        [Service]
+        Type=oneshot
+        StandardOutput=journal+console
+        ExecStart=/usr/bin/rpm-ostree rebase --bypass-driver ostree-unverified-registry:ghcr.io/ublue-os/ucore:stable
+        ExecStart=/usr/bin/touch /etc/ucore-autorebase/unverified
+        ExecStart=/usr/bin/systemctl disable ucore-unsigned-autorebase.service
+        ExecStart=/usr/bin/systemctl reboot
+        [Install]
+        WantedBy=multi-user.target
+    - name: ucore-signed-autorebase.service
+      enabled: true
+      contents: |
+        [Unit]
+        Description=uCore autorebase to signed OCI and reboot
+        ConditionPathExists=/etc/ucore-autorebase/unverified
+        ConditionPathExists=!/etc/ucore-autorebase/signed
+        After=network-online.target
+        Wants=network-online.target
+        [Service]
+        Type=oneshot
+        StandardOutput=journal+console
+        ExecStart=/usr/bin/rpm-ostree rebase --bypass-driver ostree-image-signed:docker://ghcr.io/ublue-os/ucore:stable
+        ExecStart=/usr/bin/touch /etc/ucore-autorebase/signed
+        ExecStart=/usr/bin/systemctl disable ucore-signed-autorebase.service
+        ExecStart=/usr/bin/systemctl reboot
+        [Install]
+        WantedBy=multi-user.target

@@ -11,7 +11,7 @@ listener "tcp" {
   tls_disable = 1
 }
 
-# Static auto-unseal key (32 random bytes generated once on the host at /etc/openbao/unseal.key)
+# Static auto-unseal key (decrypted into RAM at /run/openbao/unseal.key from TPM 2.0 on boot)
 seal "static" {
   current_key_id = "homelab-v1"
   current_key    = "file:///openbao/unseal.key"
