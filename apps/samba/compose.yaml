@@ -23,6 +23,7 @@ services:
         guest ok = no
         read only = no
         browseable = yes
+        map archive = no
         vfs objects = recycle
         recycle:repository = .recycle
         recycle:keeptree = yes
@@ -37,7 +38,6 @@ services:
         read only = no
         browseable = yes
         force user = root
-        force group = root
         inherit owner = yes
         create mask = 0666
         force create mode = 0666
