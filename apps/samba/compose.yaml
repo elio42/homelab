@@ -1,0 +1,54 @@
+services:
+  samba:
+    image: ghcr.io/servercontainers/samba:smbd-only-latest
+    container_name: samba
+    restart: unless-stopped
+    security_opt:
+      - label=disable
+    ports:
+      - "445:445"
+    environment:
+      TZ: Europe/Zurich
+      FAIL_FAST: 1
+      DISABLE_FRUIT_DEFAULTS: 1
+
+      ACCOUNT_elio: ${SAMBA_PASS:?SAMBA_PASS must be set in OpenBao (secret/samba)}
+      UID_elio: 1000
+
+      # Standard user share with Samba recycle bin (.recycle)
+      SAMBA_VOLUME_CONFIG_shared: |
+        [Shared]
+        path = /shares/shared
+        valid users = elio
+        guest ok = no
+        read only = no
+        browseable = yes
+        vfs objects = recycle
+        recycle:repository = .recycle
+        recycle:keeptree = yes
+        recycle:versions = yes
+
+      # Persistent Docker container data share (no trash, root-mapped with open modes)
+      SAMBA_VOLUME_CONFIG_containers: |
+        [Containers]
+        path = /shares/containers
+        valid users = elio
+        guest ok = no
+        read only = no
+        browseable = yes
+        force user = root
+        force group = root
+        inherit owner = yes
+        create mask = 0666
+        force create mode = 0666
+        directory mask = 0777
+        force directory mode = 0777
+    volumes:
+      - vol_samba_shared:/shares/shared
+      - vol_samba_containers:/shares/containers
+
+volumes:
+  vol_samba_shared:
+    external: true
+  vol_samba_containers:
+    external: true

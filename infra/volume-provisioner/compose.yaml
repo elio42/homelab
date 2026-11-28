@@ -28,6 +28,8 @@ services:
         mkdir -p /mnt/data/containers/apps/immich/db_data
         mkdir -p /mnt/data/containers/apps/immich/model-cache
         mkdir -p /mnt/data/media/immich
+        mkdir -p /mnt/data/shares/shared
+        chown 1000:1000 /mnt/data/shares/shared
         echo "All directories verified and created on /var/mnt/data."
         sleep infinity
     volumes:
@@ -139,3 +141,20 @@ volumes:
       type: none
       o: bind
       device: /var/mnt/data/containers/apps/immich/model-cache
+
+  # --- Samba Volumes ---
+  vol_samba_shared:
+    name: vol_samba_shared
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/shares/shared
+
+  vol_samba_containers:
+    name: vol_samba_containers
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: /var/mnt/data/containers
