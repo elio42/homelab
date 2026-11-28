@@ -34,13 +34,9 @@
       "automerge": false
     },
     {
-      "description": "Never automerge major and minor updates for critical infrastructure",
-      "matchPackageNames": [
-        "/openbao/",
-        "/nginx-proxy-manager/",
-        "/npmplus/",
-        "/authentik/",
-        "/adguardhome/"
+      "description": "Never automerge major and minor updates for critical infrastructure (infra/)",
+      "matchFileNames": [
+        "infra/**"
       ],
       "matchUpdateTypes": [
         "major",

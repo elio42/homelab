@@ -5,13 +5,41 @@ passwd:
     - name: core
       ssh_authorized_keys:
         - "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDnZAA58mzOEF2/x8FrAKHSucPoy3uIHX5KO1GlE54VH eliok@desktop-eliok"
-      password_hash: "$6$/eJLXAM0SkOFJupZ$oUEoJ9fS5/1h2x4epymWx.kDQ6eokdntx9nJjOuHEEL2Gncf9MJzt07EeHW/OvT7wmF3QK1r5vFv2hh50C53Y0"
-      groups:
-        - docker
+      password_hash: "---"
 storage:
   directories:
     - path: /etc/ucore-autorebase
       mode: 0754
+    - path: /etc/openbao
+      mode: 0755
+    - path: /etc/doco-cd
+      mode: 0700
+    - path: /etc/doco-cd/secrets
+      mode: 0755
+  links:
+    - path: /etc/localtime
+      target: ../usr/share/zoneinfo/Europe/Zurich
+      overwrite: true
+  files:
+    - path: /etc/hostname
+      mode: 0644
+      contents:
+        inline: homelab42
+    - path: /etc/vconsole.conf
+      mode: 0644
+      contents:
+        inline: |
+          KEYMAP=sg
+    - path: /etc/sudoers.d/coreos-sudo-group
+      mode: 0440
+      overwrite: true
+      contents:
+        inline: |
+          %sudo ALL=(ALL) ALL
+    - path: /etc/doco-cd/secrets/openbao-token
+      mode: 0644
+      contents:
+        inline: "uninitialized"
 systemd:
   units:
     - name: docker.service
@@ -22,18 +50,16 @@ systemd:
       enabled: true
       contents: |
         [Unit]
-        Description=Decrypt OpenBao unseal key from TPM 2.0 into RAM (/run/openbao/unseal.key)
-        After=tpm2.target dev-tpmrm0.device
-        Wants=tpm2.target
+        Description=Decrypt OpenBao unseal key from TPM 2.0 into RAM
+        After=tpm2.target
         Before=docker.service
         ConditionPathExists=/etc/openbao/unseal.key.cred
         [Service]
         Type=oneshot
         RemainAfterExit=yes
         RuntimeDirectory=openbao
-        RuntimeDirectoryMode=0755
         ExecStart=/usr/bin/systemd-creds decrypt --name=openbao-unseal /etc/openbao/unseal.key.cred /run/openbao/unseal.key
-        ExecStartPost=/usr/bin/chmod 0644 /run/openbao/unseal.key
+        ExecStartPost=/usr/bin/chmod 0444 /run/openbao/unseal.key
         [Install]
         WantedBy=multi-user.target
     - name: ucore-unsigned-autorebase.service

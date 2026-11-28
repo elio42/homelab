@@ -1,0 +1,31 @@
+services:
+  doco-cd:
+    image: ghcr.io/kimdre/doco-cd:0.138.0
+    restart: unless-stopped
+    security_opt:
+      - label=disable
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      TZ: Europe/Zurich
+      SELF_UPDATE_ENABLED: "true"
+      POLL_CONFIG: |
+        - url: https://github.com/elio42/homelab.git
+          reference: refs/heads/main
+          interval: 60
+      SECRET_PROVIDER: openbao
+      SECRET_PROVIDER_SITE_URL: http://host.docker.internal:8200
+      SECRET_PROVIDER_ACCESS_TOKEN_FILE: /run/secrets/openbao-token
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - doco-cd-data:/data
+      - /etc/doco-cd/secrets:/run/secrets:ro
+    healthcheck:
+      start_period: 15s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  doco-cd-data:
+    external: true

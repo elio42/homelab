@@ -1,4 +1,10 @@
 # yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+name: doco-cd
+working_dir: infra/doco-cd
+compose_files:
+  - compose.yaml
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
 name: volume-provisioner
 working_dir: infra/volume-provisioner
 compose_files:

@@ -7,11 +7,12 @@ Declarative homelab infrastructure running on **uCore** (Fedora CoreOS), orchest
 ## Architecture & Concepts
 
 ### 1. OS & GitOps Lifecycle
-- **Base OS (`ucore-autorebase.butane`)**: Provisions an immutable Fedora CoreOS host that automatically rebases to signed `ublue-os/ucore:stable`, enables Cockpit and Docker, installs the `doco-cd` bootstrap stack (`/etc/doco-cd/compose.yaml`), and registers `openbao-tpm-unseal.service`.
-- **Reconciliation (`.doco-cd.yaml`)**: `doco-cd` polls this repository and deploys stacks in order:
-  1. `infra/volume-provisioner`: Verifies that the external storage pool is mounted at `/var/mnt/data` (aborting if unmounted to prevent writing to the root disk), creates the host directory structure, and registers shared `o: bind` Docker volumes and the `homelab` bridge network.
-  2. `infra/openbao`: Runs OpenBao with integrated Raft storage.
-  3. `apps/`, `gameservers/`, `dev/`: Auto-discovered application stacks.
+- **Base OS (`ucore-autorebase.butane`)**: Provisions an immutable Fedora CoreOS host that automatically rebases to signed `ublue-os/ucore:stable`, enables Cockpit and Docker, configures password-protected `sudo`, prepares `/etc/openbao` and `/etc/doco-cd/secrets`, and registers `openbao-tpm-unseal.service`.
+- **Reconciliation (`.doco-cd.yaml`)**: `doco-cd` manages itself (via `SELF_UPDATE_ENABLED=true`) and deploys all other stacks from this repository in order:
+  1. `infra/doco-cd`: Self-updating, version-pinned `doco-cd` stack (updated via Renovate PRs).
+  2. `infra/volume-provisioner`: Verifies that the external storage pool is mounted at `/var/mnt/data` (aborting if unmounted to prevent writing to the root disk), creates the host directory structure, and registers shared `o: bind` Docker volumes and the `homelab` bridge network.
+  3. `infra/openbao`: Runs OpenBao with integrated Raft storage.
+  4. `apps/`, `gameservers/`, `dev/`: Auto-discovered application stacks.
 
 ### 2. TPM 2.0 Auto-Unseal & Secret Injection
 - **Zero-Plaintext Unseal Key**: OpenBao uses the `static` seal mechanism pointing to `/run/openbao/unseal.key`. That key never exists on disk in plaintext—it is sealed against the motherboard's TPM 2.0 chip at `/etc/openbao/unseal.key.cred`.
@@ -23,6 +24,9 @@ Declarative homelab infrastructure running on **uCore** (Fedora CoreOS), orchest
 ## Manual Host Bootstrap (Non-Declarative Steps)
 
 Everything else is declarative. When provisioning a new server from `ucore-autorebase.butane`, only the following hardware- and secret-bound steps must be performed manually once:
+
+### 0. Compile Ignition (Before OS Install)
+Generate a password hash locally (`mkpasswd --method=yescrypt`) and substitute it into `password_hash` in a local copy of `ucore-autorebase.butane` before transpiling to `.ign` (required for Cockpit, physical console recovery, and password-protected `sudo`). Never commit the real hash.
 
 ### 1. Mount Persistent Storage
 Format/mount the data pool at `/var/mnt/data` (via Cockpit Storage UI at `https://<host>:9090` or `/etc/fstab`) and verify:
@@ -42,28 +46,30 @@ openssl rand 32 | sudo systemd-creds encrypt \
 sudo systemctl start openbao-tpm-unseal.service
 ```
 
-### 3. Configure Git Credentials & Start `doco-cd`
-Create `/etc/doco-cd/.env` with repository access credentials and start the bootstrap container:
+### 3. Bootstrap `doco-cd` (One-Shot)
+Create the artifact cache volume and run a one-shot bootstrap container. It deploys the pinned `infra/doco-cd` stack from Git and exits; from then on, `doco-cd` manages itself from this repository:
 ```bash
-sudo tee /etc/doco-cd/.env > /dev/null << 'EOF'
-GIT_REPO_URL=https://github.com/elio42/homelab.git
-GIT_ACCESS_TOKEN=github_pat_...
-EOF
-sudo chmod 600 /etc/doco-cd/.env
-
-sudo docker compose --project-directory /etc/doco-cd -f /etc/doco-cd/compose.yaml up -d
+sudo docker volume create doco-cd-data
+sudo docker run --rm \
+  --security-opt label=disable \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v doco-cd-data:/data \
+  -e SELF_UPDATE_ENABLED=true \
+  -e POLL_CONFIG="- url: https://github.com/elio42/homelab.git
+    reference: refs/heads/main" \
+  ghcr.io/kimdre/doco-cd:latest apply-self --bootstrap
 ```
 
 ### 4. Initialize OpenBao & Connect `doco-cd`
 Once `doco-cd` deploys the `openbao` container, initialize the vault (it will immediately auto-unseal using the TPM-backed key in `/run/openbao/unseal.key`):
 ```bash
-docker exec -e BAO_ADDR=http://127.0.0.1:8200 openbao bao operator init
+sudo docker exec -e BAO_ADDR=http://127.0.0.1:8200 openbao bao operator init
 ```
 Save the **Recovery Keys** and **Initial Root Token** in your password manager, enable the KV v2 engine, and hand the token to `doco-cd` (which hot-reloads it without a restart):
 ```bash
 echo -n "<OPENBAO_TOKEN>" | sudo tee /etc/doco-cd/secrets/openbao-token > /dev/null
 
-docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e BAO_TOKEN="<OPENBAO_TOKEN>" openbao \
+sudo docker exec -e BAO_ADDR=http://127.0.0.1:8200 -e BAO_TOKEN="<OPENBAO_TOKEN>" openbao \
   bao secrets enable -path=secret kv-v2
 ```
 
