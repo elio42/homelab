@@ -1,5 +1,4 @@
 # yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
 name: homepage
-# Once you create a secret in OpenBao at kv:secret:homepage, uncomment below:
-# external_secrets_paths:
-#   - path: kv:secret:homepage
+external_secrets_paths:
+  - path: kv:secret:homepage

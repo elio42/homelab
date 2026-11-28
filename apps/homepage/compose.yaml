@@ -15,6 +15,7 @@ services:
       HOMEPAGE_ALLOWED_HOSTS: 192.168.0.101:3000,192.168.122.116:3000
       PUID: 1003
       PGID: 1002
+      TEST_REQUIRED_SECRET: ${TEST_REQUIRED_SECRET:?TEST_REQUIRED_SECRET must be set in OpenBao (secret/homepage)}
     networks:
       - homelab
 
