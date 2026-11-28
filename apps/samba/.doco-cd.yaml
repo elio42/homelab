@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+name: samba
+# Fetches all keys from the `samba` secret in OpenBao's `secret` KV v2 engine (e.g., SAMBA_PASS)
+external_secrets_paths:
+  - path: kv:secret:samba
