@@ -1,0 +1,83 @@
+services:
+  backup-containers:
+    image: ghcr.io/elio42/homelab-backup:1.0.0
+    command: ["/usr/local/bin/backup-containers.sh"]
+    restart: "no"
+    hostname: homelab42
+    security_opt:
+      - label=disable
+    tmpfs:
+      - /root/.ssh:mode=0700
+    environment:
+      TZ: Europe/Zurich
+      BACKUP_HOST: homelab42
+      RESTIC_CACHE_DIR: /cache
+      CONTAINER_RESTIC_PWD: ${CONTAINER_RESTIC_PWD:?CONTAINER_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      IMMICH_RESTIC_PWD: ${IMMICH_RESTIC_PWD:?IMMICH_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      REMOTE_CONTAINER_RESTIC_PWD: ${REMOTE_CONTAINER_RESTIC_PWD:?REMOTE_CONTAINER_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      REMOTE_IMMICH_RESTIC_PWD: ${REMOTE_IMMICH_RESTIC_PWD:?REMOTE_IMMICH_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      GOTIFY_URL: ${GOTIFY_URL:?GOTIFY_URL must be set in OpenBao (secret/backup)}
+      GOTIFY_TOKEN: ${GOTIFY_TOKEN:?GOTIFY_TOKEN must be set in OpenBao (secret/backup)}
+      SSH_KEY_PINAS_B64: ${SSH_KEY_PINAS_B64:?SSH_KEY_PINAS_B64 must be set in OpenBao (secret/backup)}
+      SSH_KEY_OSN_B64: ${SSH_KEY_OSN_B64:?SSH_KEY_OSN_B64 must be set in OpenBao (secret/backup)}
+      SSH_CONFIG_B64: ${SSH_CONFIG_B64:?SSH_CONFIG_B64 must be set in OpenBao (secret/backup)}
+      SSH_KNOWN_HOSTS_B64: ${SSH_KNOWN_HOSTS_B64:?SSH_KNOWN_HOSTS_B64 must be set in OpenBao (secret/backup)}
+    volumes:
+      - /var/mnt/data:/backup/data:ro
+      - restic-cache:/cache
+    networks:
+      - homelab
+    labels:
+      cd.doco.job.enabled: "true"
+      cd.doco.job.schedule: "0 3 * * *"
+      cd.doco.job.execution_mode: "one_off"
+      cd.doco.job.skip_running: "true"
+      cd.doco.job.timeout: "1h30m"
+      cd.doco.job.stop_services: "immich/immich-server,immich/database,immich/redis,jellyfin/jellyfin,upsnap/upsnap"
+      cd.doco.job.stop_services.timeout: "60"
+
+  backup-data:
+    image: ghcr.io/elio42/homelab-backup:1.0.0
+    command: ["/usr/local/bin/backup-data.sh"]
+    restart: "no"
+    hostname: homelab42
+    security_opt:
+      - label=disable
+    tmpfs:
+      - /root/.ssh:mode=0700
+    environment:
+      TZ: Europe/Zurich
+      BACKUP_HOST: homelab42
+      RESTIC_CACHE_DIR: /cache
+      DATA_RESTIC_PWD: ${DATA_RESTIC_PWD:?DATA_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      REMOTE_DATA_RESTIC_PWD: ${REMOTE_DATA_RESTIC_PWD:?REMOTE_DATA_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      REMOTE_CONTAINER_RESTIC_PWD: ${REMOTE_CONTAINER_RESTIC_PWD:?REMOTE_CONTAINER_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      REMOTE_IMMICH_RESTIC_PWD: ${REMOTE_IMMICH_RESTIC_PWD:?REMOTE_IMMICH_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      JELLY_RESTIC_PWD: ${JELLY_RESTIC_PWD:?JELLY_RESTIC_PWD must be set in OpenBao (secret/backup)}
+      GOTIFY_URL: ${GOTIFY_URL:?GOTIFY_URL must be set in OpenBao (secret/backup)}
+      GOTIFY_TOKEN: ${GOTIFY_TOKEN:?GOTIFY_TOKEN must be set in OpenBao (secret/backup)}
+      SSH_KEY_PINAS_B64: ${SSH_KEY_PINAS_B64:?SSH_KEY_PINAS_B64 must be set in OpenBao (secret/backup)}
+      SSH_KEY_OSN_B64: ${SSH_KEY_OSN_B64:?SSH_KEY_OSN_B64 must be set in OpenBao (secret/backup)}
+      SSH_KEY_OSN_PRUNE_B64: ${SSH_KEY_OSN_PRUNE_B64:?SSH_KEY_OSN_PRUNE_B64 must be set in OpenBao (secret/backup)}
+      SSH_CONFIG_B64: ${SSH_CONFIG_B64:?SSH_CONFIG_B64 must be set in OpenBao (secret/backup)}
+      SSH_KNOWN_HOSTS_B64: ${SSH_KNOWN_HOSTS_B64:?SSH_KNOWN_HOSTS_B64 must be set in OpenBao (secret/backup)}
+    volumes:
+      - /var/mnt/data:/backup/data:ro
+      # TODO (bare metal): mount the dedicated Jellyfin backup drive at /var/mnt/jellyfin-backup
+      - /var/mnt/jellyfin-backup:/backup/jellyfin-repo
+      - restic-cache:/cache
+    networks:
+      - homelab
+    labels:
+      cd.doco.job.enabled: "true"
+      cd.doco.job.schedule: "0 4 * * *"
+      cd.doco.job.execution_mode: "one_off"
+      cd.doco.job.skip_running: "true"
+      cd.doco.job.timeout: "6h"
+
+networks:
+  homelab:
+    external: true
+
+volumes:
+  restic-cache:

@@ -17,6 +17,14 @@ compose_files:
   - compose.yaml
 ---
 # yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
+name: backup
+working_dir: infra/backup
+compose_files:
+  - compose.yaml
+external_secrets_paths:
+  - path: kv:secret:backup
+---
+# yaml-language-server: $schema=https://doco.cd/latest/schemas/deploy.schema.json
 working_dir: apps
 auto_discovery:
   enabled: true
